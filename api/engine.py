@@ -349,12 +349,24 @@ def reconcile(conn: Connection[dict], letter_id: int, actor: str) -> str:
     if job["run_state"] != "review" or not job["normalized"]:
         raise Invalid("Сверка недоступна", 409)
     try:
-        response = local("lookup", job["definition"]["target"], {"payload": job["normalized"]})
+        target = job["definition"]["target"]
+        response = local("lookup", target, {"payload": job["normalized"], "key": job["operation_key"]})
         response.raise_for_status()
         info = response.json()
+        # A partial or malformed lookup must never be treated as proof of absence.
+        if (
+            not isinstance(info, dict)
+            or type(info.get("count")) is not int
+            or info["count"] not in (0, 1, 2)
+            or type(info.get("matches")) is not bool
+            or (target != "legacy" and type(info.get("same_operation")) is not bool)
+            or (info["count"] != 1 and (info["matches"] or info.get("same_operation")))
+        ):
+            raise ValueError("invalid lookup result")
     except (ValueError, httpx.HTTPError):
         raise Invalid("Сверка недоступна, повтор заблокирован", 503) from None
-    if info.get("count") == 1 and info.get("matches") is True:
+    protected = target != "legacy"
+    if protected and info["count"] == 1 and info["matches"] and info["same_operation"]:
         result = "confirmed"
         conn.execute(
             "UPDATE dead_letter SET closed=clock_timestamp(),outcome='confirmed' WHERE id=%s", (letter_id,)
@@ -364,7 +376,7 @@ def reconcile(conn: Connection[dict], letter_id: int, actor: str) -> str:
             (job["id"], job["attempt"]),
         )
         advance(conn, job)
-    elif info.get("count") == 0 and job["definition"]["target"] != "legacy":
+    elif info["count"] == 0 and protected:
         # Replay only where the provider also guarantees stable idempotency keys.
         result = "missing"
         conn.execute(
@@ -374,6 +386,13 @@ def reconcile(conn: Connection[dict], letter_id: int, actor: str) -> str:
         conn.execute("UPDATE run SET state='dead',reason='Операция не найдена' WHERE id=%s", (job["run_id"],))
     else:
         result = "manual"
+        detail = "Нет однозначного подтверждения. Требуется ручная проверка."
+        if not protected:
+            detail = "Архив не подтверждает ключ операции. Нужна ручная проверка реестра."
+        elif info["count"] == 1 and info["matches"] and not info["same_operation"]:
+            detail = "Номер и данные совпали, но ключ операции другой. Повтор заблокирован."
+        conn.execute("UPDATE run SET reason=%s WHERE id=%s", (detail, job["run_id"]))
+        conn.execute("UPDATE dead_letter SET reason=%s WHERE id=%s", (detail, letter_id))
     audit(conn, actor, "reconcile." + result, str(job["run_id"]))
     return result
 

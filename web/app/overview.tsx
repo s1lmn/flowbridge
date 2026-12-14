@@ -224,7 +224,7 @@ export function Overview({
       title: "Сбои",
       value: m.failed,
       params: { ...range, state: "incidents" },
-      hint: "Ошибки и сверка",
+      hint: days === 1 ? "За 24 часа" : "За 7 дней",
     },
     {
       title: "Время p95",
@@ -251,7 +251,7 @@ export function Overview({
       <section className="card list">
         <div className="split list-head">
           <h2>
-            Последние сбои <span className="count">{m.open_letters}</span>
+            Открытые сбои · всё время <span className="count">{m.open_letters}</span>
           </h2>
           <button className="link" onClick={() => go("letters")}>
             Все сбои <ArrowRight />

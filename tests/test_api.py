@@ -179,3 +179,16 @@ def test_wizard_publish_cancel_and_reporting():
     assert client.get("/v1/runs?q=" + rid).json()["items"][0]["state"] == "cancelled"
     assert client.delete("/v1/session").status_code == 200
     assert client.get("/v1/session").status_code == 401
+
+
+def test_foreign_receipt_demo_stays_in_review():
+    client = authenticate()
+    rid = client.post("/v1/demo", json={"scenario": "ambiguous"}).json()["correlation_id"]
+    drain()
+    assert state(rid) == "review"
+    assert client.post("/v1/dead-letters/1/reconcile").json() == {"result": "manual"}
+    assert client.post("/v1/dead-letters/1/replay", json={}).status_code == 409
+    timeline = client.get("/v1/runs/" + rid + "/steps").json()
+    assert "ключ операции другой" in timeline["run"]["reason"]
+    assert receipts() == 1 and receipts("notify") == 0
+    assert client.get("/v1/dead-letters/1").json()["can_replay"] is False

@@ -129,10 +129,13 @@ def test_real_worker_death_after_commit():
 def test_legacy_key_reconciliation_and_ambiguity():
     first = submit("test-first", "disconnect", "archive")
     drain()
+    # Even one matching row cannot identify the operation in a legacy archive.
     with connect() as db:
-        assert engine.reconcile(db, 1, "operator") == "confirmed"
+        assert engine.reconcile(db, 1, "operator") == "manual"
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
     drain()
-    assert state(first) == "succeeded" and receipts("legacy") == 1
+    assert state(first) == "review" and receipts("legacy") == 1 and receipts("notify") == 0
     second = submit("test-second", "disconnect", "archive")
     drain()
     with connect() as db:
@@ -193,3 +196,118 @@ def test_defaults_preview_and_no_side_effect():
     assert view["after"]["qty"] == 2 and receipts() == 0
     with pytest.raises(Invalid):
         preview(original.model_copy(update={"sample": {"email": "private"}}))
+
+
+def test_same_order_from_another_operation_cannot_confirm_an_unsent_step():
+    """The CRM has exactly one identical order, but for a different operation."""
+    previous = submit("test-earlier")
+    drain()
+    assert state(previous) == "succeeded"
+    rid = submit("test-new")
+    for _ in range(2):
+        engine.execute(engine.reserve()[0])
+    job = engine.reserve()[0]
+    assert engine.claim(job)  # worker stops *before* this CRM delivery
+    with connect() as db:
+        db.execute("UPDATE outbox SET lease_until=now() WHERE id=%s", (job,))
+    assert engine.recover() == 1
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "manual"
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    drain()
+    assert state(rid) == "review"
+    assert receipts() == receipts("notify") == 1  # only the earlier run was delivered
+
+
+def test_no_receipt_allows_controlled_retry_only_after_reconciliation():
+    rid = submit("test-interrupted")
+    for _ in range(2):
+        engine.execute(engine.reserve()[0])
+    job = engine.reserve()[0]
+    leased = engine.claim(job)
+    assert leased
+    with connect() as db:
+        db.execute("UPDATE outbox SET lease_until=now() WHERE id=%s", (job,))
+    assert engine.recover() == 1
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "missing"
+        engine.replay(db, 1, "operator")
+    drain()
+    assert (
+        one("SELECT operation_key FROM outbox WHERE id=%s", job)["operation_key"] == leased["operation_key"]
+    )
+    assert state(rid) == "succeeded"
+    assert receipts("warehouse") == receipts() == receipts("notify") == 1
+
+
+def test_concurrent_reconciliation_advances_once():
+    rid = submit("test-compete", "disconnect")
+    drain()
+
+    def compare(_):
+        try:
+            with connect() as db:
+                return engine.reconcile(db, 1, "operator")
+        except Invalid as exc:
+            assert exc.status == 404
+            return "already-resolved"
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        outcomes = list(pool.map(compare, range(4)))
+    assert sorted(outcomes) == ["already-resolved"] * 3 + ["confirmed"]
+    drain()
+    assert state(rid) == "succeeded"
+    assert receipts() == receipts("notify") == 1
+    assert len(all_rows("SELECT 1 FROM audit_event WHERE action='reconcile.confirmed'")) == 1
+
+
+@pytest.mark.parametrize(
+    "lookup", [[], {"count": False}, {"count": 0, "matches": False}, {"count": 1, "matches": True}]
+)
+def test_incomplete_receipt_does_not_authorise_confirmation_or_replay(monkeypatch, lookup):
+    import httpx
+
+    rid = submit("test-lookup", "disconnect")
+    drain()
+    response = httpx.Response(200, json=lookup, request=httpx.Request("POST", "http://local.test"))
+    monkeypatch.setattr(engine, "local", lambda *args: response)
+    with pytest.raises(Invalid) as failure, connect() as db:
+        engine.reconcile(db, 1, "operator")
+    assert failure.value.status == 503
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    assert state(rid) == "review" and receipts() == 1 and receipts("notify") == 0
+
+
+def test_receipt_key_alone_never_confirms_changed_content():
+    rid = submit("test-different-data", "disconnect")
+    drain()
+    with connect() as db:
+        db.execute("UPDATE northline.receipt SET fingerprint='changed' WHERE target='crm'")
+    # The HTTP recipient reads from its own connection after commit.
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "manual"
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    assert state(rid) == "review" and receipts() == 1 and receipts("notify") == 0
+
+
+def test_stop_before_dispatch_to_legacy_never_uses_an_older_matching_receipt():
+    previous = submit("test-previous", "ok", "archive")
+    drain()
+    assert state(previous) == "succeeded"
+    rid = submit("test-later", "ok", "archive")
+    for _ in range(2):
+        engine.execute(engine.reserve()[0])
+    job = engine.reserve()[0]
+    assert engine.claim(job)
+    with connect() as db:
+        db.execute("UPDATE outbox SET lease_until=now() WHERE id=%s", (job,))
+    assert engine.recover() == 1
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "manual"
+    drain()
+    assert state(rid) == "review" and receipts("legacy") == receipts("notify") == 1

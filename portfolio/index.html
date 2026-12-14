@@ -61,7 +61,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0;padd
 <section class="summary">
 <span class="meta">Кейс 01 / интеграции / локальный стенд</span>
 <h1>Как вернуть заказ в работу без дубля в CRM</h1>
-<p>Если склад не отвечает, повторяем запрос. Если CRM приняла заказ и потеряла ответ, сначала сверяем запись по бизнес-ключу и отпечатку данных.</p>
+<p>Если склад не отвечает, повторяем запрос. Если CRM приняла заказ и потеряла ответ, сначала сверяем запись по номеру заказа, отпечатку данных и ключу операции.</p>
 </section>
 <section class="result" id="results" aria-label="Результаты испытаний">
 <table>
@@ -70,14 +70,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0;padd
 <tbody>
 <tr><th scope="row">Доставка валидных заказов</th><td class="measure">1 000 / 1 000</td><td><a href="../docs/load.json">Прогон 1</a></td></tr>
 <tr><th scope="row">p95 HTTP-приёма, 10 потоков</th><td class="measure">52,1 мс</td><td><a href="../docs/load-repeat.json">Прогон 2</a></td></tr>
-<tr><th scope="row">100 отправок одного события</th><td class="measure">1 запись CRM</td><td><a href="../docs/TEST_REPORT.md">Методика</a></td></tr>
+<tr><th scope="row">100 повторов одного события</th><td class="measure">1 запись CRM</td><td><a href="../docs/TEST_REPORT.md">Методика</a></td></tr>
 </tbody>
 </table>
 </section>
 <div class="cols">
 <figure><div class="section-head"><h2>Консоль доставки</h2><span class="meta">Northline / demo</span></div><a href="../docs/screens/01-overview.png"><img src="../docs/screens/01-overview.png" width="1440" height="1040" alt="Крупный снимок консоли: показатели, последние сбои, динамика доставки и счётчик CRM"></a><figcaption>Все события тестовые. Результаты прогона не являются производственным SLA.</figcaption></figure>
-<section aria-labelledby="incidents"><div class="section-head"><h2 id="incidents">Три типа инцидентов</h2></div>
-<ol><li><h3>Склад вернул 500</h3><p>Выполняется повтор запроса. Маппинг заказа не повторяется.</p></li><li><h3>CRM отклонила запрос</h3><p>Оператор смотрит преобразованные поля и повторяет только неуспешный шаг.</p></li><li><h3>Соединение оборвалось</h3><p>Повтор блокируется до сверки результата у получателя.</p></li></ol></section>
+<section aria-labelledby="incidents"><div class="section-head"><h2 id="incidents">Четыре типа инцидентов</h2></div>
+<ol><li><h3>Склад вернул 500</h3><p>Выполняется повтор запроса. Маппинг заказа не повторяется.</p></li><li><h3>CRM отклонила запрос</h3><p>Оператор смотрит преобразованные поля и повторяет только неуспешный шаг.</p></li><li><h3>Соединение оборвалось</h3><p>Повтор блокируется до сверки результата у получателя.</p></li><li><h3>В CRM совпали данные, но не операция</h3><p><a href="../docs/screens/06-conflict.png">Чужая квитанция</a> не подтверждает доставку. Уведомление остаётся на паузе.</p></li></ol></section>
 </div>
 <section class="block" id="demo"><div class="section-head"><h2>Три заказа, три новые записи</h2><span class="meta">Видео / без звука</span></div>
 <video controls playsinline preload="metadata" poster="../docs/screens/01-overview.png" aria-label="Демонстрация с русскими подписями, без звука"><source src="../docs/flowbridge.mp4" type="video/mp4"></video>

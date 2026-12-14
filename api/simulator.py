@@ -70,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         if operation == "lookup":
             with connect() as conn:
                 choices = conn.execute(
-                    "SELECT fingerprint FROM northline.receipt WHERE target=%s AND business_key=%s LIMIT 2",
+                    "SELECT fingerprint,operation_key FROM northline.receipt WHERE target=%s AND business_key=%s LIMIT 2",
                     (target, ref),
                 ).fetchall()
             return self.reply(
@@ -78,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "count": len(choices),
                     "matches": len(choices) == 1 and choices[0]["fingerprint"] == checksum,
+                    "same_operation": target != "legacy"
+                    and len(choices) == 1
+                    and choices[0]["operation_key"] == data["key"],
                 },
             )
         case = data["scenario"]
@@ -93,6 +96,10 @@ class Handler(BaseHTTPRequestHandler):
         if target == "crm" and case == "reject":
             return self.reply(422)
         op = None if target == "legacy" else data["key"]
+        if target == "crm" and case == "ambiguous":
+            # Simulate another integration storing the same order. No receipt belongs
+            # to this operation, and the connection closes before an acknowledgement.
+            op = digest(("other-origin:" + data["key"]).encode())
         with connect() as conn:
             saved = conn.execute(
                 "INSERT INTO northline.receipt(target,operation_key,business_key,fingerprint) VALUES (%s,%s,%s,%s) ON CONFLICT(operation_key) DO NOTHING RETURNING id",

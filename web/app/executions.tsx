@@ -362,6 +362,9 @@ export function Timeline({ id, close }: { id: string; close: () => void }) {
               );
             })}
           </div>
+          {run.state === "review" && run.reason && (
+            <p className="error" role="status">{run.reason}</p>
+          )}
           {letter && <Replay key={letter} id={letter} />}
           <details>
             <summary>Схемы и очищенные поля</summary>
@@ -417,6 +420,7 @@ const samples = [
   ["permanent", "Постоянный сбой склада", "503 до исчерпания попыток"],
   ["slow", "Таймаут CRM", "Идемпотентный повтор после принятия"],
   ["disconnect", "Потерян ответ", "Принято без ответа: сначала сверка"],
+  ["ambiguous", "Чужая запись в CRM", "Тот же заказ, но другой ключ операции"],
   ["bad", "Неполные данные", "Нет количества: остановка до отправки"],
 ];
 export function Simulate({ close }: { close: () => void }) {
@@ -425,6 +429,9 @@ export function Simulate({ close }: { close: () => void }) {
   const [source, select] = useState("orders");
   const list = useData<Workflows>("workflows", revision);
   const current = list.data?.items.filter((x) => x.version === x.current);
+  const crm = current?.find((v) => v.source === source)?.steps.some(
+    (step) => step.target === "crm",
+  );
   async function send() {
     const response = await perform("demo", { source, scenario });
     if (response) {
@@ -439,7 +446,10 @@ export function Simulate({ close }: { close: () => void }) {
         <>
           <label>
             Сценарий
-            <select value={source} onChange={(e) => select(e.target.value)}>
+            <select value={source} onChange={(e) => {
+              select(e.target.value);
+              pick("ok");
+            }}>
               {current.map((v) => (
                 <option key={v.source} value={v.source}>
                   {v.title} · {v.source} · v{v.version}
@@ -448,7 +458,7 @@ export function Simulate({ close }: { close: () => void }) {
             </select>
           </label>
           <div className="radios">
-            {samples.map(([key, name, hint]) => (
+            {samples.filter(([key]) => key !== "ambiguous" || crm).map(([key, name, hint]) => (
               <label key={key} className={scenario === key ? "chosen" : ""}>
                 <input
                   type="radio"
