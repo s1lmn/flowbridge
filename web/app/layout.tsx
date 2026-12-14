@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
 

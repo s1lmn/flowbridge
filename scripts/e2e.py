@@ -2,9 +2,10 @@
 
 import os
 import secrets
+from contextlib import suppress
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 BASE = "http://127.0.0.1:3181/"
 OUT = Path("docs/screens")
@@ -137,14 +138,14 @@ def run():
             goto("Аудит")
             expect(page.locator(".auditRow").first).to_be_visible()
             goto("Настройки")
-            page.locator("select").select_option("UTC")
+            page.get_by_role("combobox", name="Часовой пояс", exact=True).select_option("UTC")
             button("Сохранить").click()
             expect(button("UTC")).to_be_visible()
-            page.locator("select").select_option("Europe/Moscow")
+            page.get_by_role("combobox", name="Часовой пояс", exact=True).select_option("Europe/Moscow")
             button("Сохранить").click()
             expect(button("Europe/Moscow")).to_be_visible()
             button("Выйти").click()
-            page.locator("select").select_option("viewer")
+            page.get_by_role("combobox", name="Роль", exact=True).select_option("viewer")
             button("Открыть демо").click()
             dashboard()
             expect(button("Тестовый заказ")).to_have_count(0)
@@ -159,7 +160,7 @@ def run():
             print("PASS audit, timezone persistence and viewer restrictions")
             button("Выйти").click()
             page.set_viewport_size({"width": 375, "height": 844})
-            page.locator("select").select_option("operator")
+            page.get_by_role("combobox", name="Роль", exact=True).select_option("operator")
             button("Открыть демо").click()
             dashboard()
             page.locator(".runRow:not(.colhead)").first.wait_for()
@@ -185,9 +186,10 @@ def run():
             assert not errors, errors
             print("PASS no uncaught browser exceptions or 5xx")
         except Exception:
-            if Path(".local").is_dir():
-                page.screenshot(path=".local/e2e-failure.png")
-            print(page.locator("body").inner_text()[-800:])
+            with suppress(Error):
+                if Path(".local").is_dir():
+                    page.screenshot(path=".local/e2e-failure.png")
+                print(page.locator("body").inner_text(timeout=1500)[-800:])
             raise
         finally:
             browser.close()

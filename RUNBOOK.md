@@ -96,4 +96,4 @@ docker compose up
 (cd web && npm run lint && npm run typecheck && npm run build)
 ```
 
-`test`, `smoke`, `record` и `load` создают временные кластеры PostgreSQL. Для собственного Chromium можно задать `FB_BROWSER_PATH`. Без него Playwright загрузит Chromium Headless Shell. Для системных библиотек на совместимом Linux см. [Playwright](https://playwright.dev/python/docs/browsers). Режим `FB_CAPTURE=1 ./scripts/lab.sh smoke` заменяет пять иллюстраций текущими снимками. Не запускайте в checkout с незасохранёнными правками иллюстраций.
+`test`, `smoke`, `record` и `load` создают временные кластеры PostgreSQL. Для собственного Chromium можно задать `FB_BROWSER_PATH`. Без него Playwright загрузит Chromium Headless Shell. Для записи с собственным Chromium сначала установите видеокомпонент через `.venv/bin/python -m playwright install ffmpeg`; для финальной кодировки нужен `ffmpeg` в PATH. Для системных библиотек на совместимом Linux см. [Playwright](https://playwright.dev/python/docs/browsers). Режим `FB_CAPTURE=1 ./scripts/lab.sh smoke` заменяет пять иллюстраций текущими снимками. Не запускайте в checkout с незасохранёнными правками иллюстраций.

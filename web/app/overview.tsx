@@ -1,19 +1,10 @@
 "use client";
 import { useState } from "react";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
-  Check,
   CircleAlert,
-  CircleCheck,
-  Cloud,
   Database,
-  FileCheck2,
-  Inbox,
-  MoveRight,
-  Timer,
-  Warehouse,
   Workflow,
 } from "lucide-react";
 import {
@@ -78,12 +69,6 @@ function Volume({ metrics: m, days }: { metrics: Metrics; days: number }) {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <defs>
-            <linearGradient id="tint" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#21bba0" stopOpacity=".29" />
-              <stop offset="1" stopColor="#21bba0" stopOpacity="0" />
-            </linearGradient>
-          </defs>
           {[0, 1, 2, 3, 4].map((i) => (
             <line
               key={i}
@@ -91,26 +76,21 @@ function Volume({ metrics: m, days }: { metrics: Metrics; days: number }) {
               y1={14 + i * 50.5}
               x2="1000"
               y2={14 + i * 50.5}
-              stroke="#e2e8ed"
-              strokeDasharray="5,5"
+              stroke="#dce5db"
             />
           ))}
-          <polygon
-            points={`${point(0, 0).join(",")} ${line("delivered")} ${point(n - 1, 0).join(",")}`}
-            fill="url(#tint)"
-          />
           <polyline
             points={line("delivered")}
             fill="none"
-            stroke="#00967f"
+            stroke="#068774"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
-            strokeWidth="2.6"
+            strokeWidth="2"
           />
           <polyline
             points={line("failed")}
             fill="none"
-            stroke="#ec7454"
+            stroke="#be5134"
             strokeWidth="1.8"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
@@ -231,100 +211,42 @@ export function Overview({
     {
       title: "Всего запусков",
       value: m.total,
-      icon: Activity,
-      style: "blue",
       params: range,
       hint: days === 1 ? "За 24 часа" : "За 7 дней",
     },
     {
       title: "Доставлено",
       value: m.delivered,
-      icon: CircleCheck,
-      style: "green",
       params: { ...range, state: "succeeded" },
       hint: good + " от запусков",
     },
     {
       title: "Сбои",
       value: m.failed,
-      icon: CircleAlert,
-      style: "red",
       params: { ...range, state: "incidents" },
       hint: "Ошибки и сверка",
     },
     {
       title: "Время p95",
       value: duration(m.p95_ms),
-      icon: Timer,
-      style: "purple",
       params: { ...range, state: "succeeded" },
       hint: "До завершения",
     },
   ];
   return (
     <>
-      <div className="kpis">
+      <div className="kpis card" aria-label="Показатели доставки">
         {kpis.map((k) => (
           <button
             key={k.title}
             onClick={() => go("runs", k.params)}
-            className="card kpi"
+            className="kpi"
           >
-            <span className="split">
-              <span>{k.title}</span>
-              <span className={"iconBox " + k.style}>
-                <k.icon />
-              </span>
-            </span>
+            <span>{k.title}</span>
             <strong>{k.value}</strong>
             <small>{k.hint}</small>
           </button>
         ))}
-      </div>
-      <div className="chartGrid">
-        <Volume metrics={m} days={days} />
-        <section className="card proof">
-          <div className="split">
-            <div className="mark">
-              <Database /> Northline CRM
-            </div>
-            <span className="sim">Simulator</span>
-          </div>
-          <div className="record">
-            <strong>{m.receipts}</strong>{" "}
-            <span>
-              записей
-              <br />
-              за всё время
-            </span>
-          </div>
-          <div className="route">
-            {[
-              [Cloud, "Сайт"],
-              [Warehouse, "Склад"],
-              [FileCheck2, "CRM"],
-            ].map(([Icon, title], i) => {
-              const Symbol = Icon as typeof Database;
-              return (
-                <div key={String(title)}>
-                  <span className="station">
-                    <Symbol />
-                    {i === 2 && <Check />}
-                  </span>
-                  <small>{String(title)}</small>
-                  {i < 2 && <MoveRight />}
-                </div>
-              );
-            })}
-          </div>
-          <button
-            className="queue"
-            onClick={() => go("runs", { state: "active" })}
-          >
-            <Inbox />В очереди и работе <b>{m.backlog}</b>
-            <ArrowRight />
-          </button>
-        </section>
       </div>
       <section className="card list">
         <div className="split list-head">
@@ -341,6 +263,26 @@ export function Overview({
           <Notice {...latest} />
         )}
       </section>
+      <div className="chartGrid">
+        <Volume metrics={m} days={days} />
+        <section className="card proof" aria-label="Состояние получателя">
+          <div className="split">
+            <h2 className="mark"><Database /> Northline CRM</h2>
+            <span className="sim">Симулятор</span>
+          </div>
+          <dl className="receiver">
+            <div className="record"><dt>Записей за всё время</dt><dd><strong>{m.receipts}</strong></dd></div>
+            <div><dt>Источник данных</dt><dd>mock-crm</dd></div>
+          </dl>
+          <button
+            className="queue"
+            onClick={() => go("runs", { state: "active" })}
+          >
+            В очереди и работе <b>{m.backlog}</b>
+            <ArrowRight />
+          </button>
+        </section>
+      </div>
       {m.alert && (
         <button className="banner" onClick={() => go("audit")}>
           <CircleAlert />

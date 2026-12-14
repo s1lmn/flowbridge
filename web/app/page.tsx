@@ -3,22 +3,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity,
   ArrowRight,
-  Blocks,
   Building2,
   ChevronRight,
   CircleAlert,
   Clock3,
   FileClock,
   LayoutGrid,
-  LockKeyhole,
   LogOut,
   Menu,
   PlugZap,
   Plus,
   RefreshCw,
-  Send,
   Settings2,
-  ShieldCheck,
   Workflow,
   X,
 } from "lucide-react";
@@ -52,7 +48,7 @@ const icons = {
   settings: Settings2,
 };
 const subtitles: Record<PageId, string> = {
-  overview: "Заказы Northline от приёма до передачи в CRM",
+  overview: "События заказов · webhook → склад → CRM",
   connections: "Доступ к источникам и локальным получателям",
   workflows: "Версии, маппинг и правила обработки",
   runs: "Каждая попытка связана с исходным событием",
@@ -61,25 +57,24 @@ const subtitles: Record<PageId, string> = {
   settings: "Роль, время и границы стенда",
 };
 const sections: [string, PageId[]][] = [
-  ["Рабочая область", ["overview", "connections", "workflows"]],
-  ["Наблюдение", ["runs", "letters", "audit"]],
-  ["Система", ["settings"]],
+  ["Мониторинг", ["overview", "runs", "letters", "audit"]],
+  ["Конфигурация", ["workflows", "connections", "settings"]],
 ];
 function Brand() {
   return (
     <span className="brand">
       <svg
-        width="37"
-        height="37"
+        width="26"
+        height="26"
         viewBox="0 0 40 40"
         fill="none"
         aria-hidden="true"
       >
-        <rect width="40" height="40" rx="12" fill="#75edbb" />
+        <rect width="40" height="40" rx="5" fill="#a0e9d0" />
         <path
           strokeLinecap="round"
           strokeWidth="5"
-          stroke="#133039"
+          stroke="#143b35"
           d="M8 26Q12 8 27 10M13 31q15 0 19-17M10 21h19"
         />
       </svg>
@@ -107,44 +102,13 @@ function Login({ start }: { start: (v: Session) => void }) {
   }
   return (
     <main className="login">
-      <div className="loginPitch">
-        <Brand />
-        <div className="pitch">
-          <span className="kicker">NORTHLINE / LOCAL LAB</span>
-          <h1>
-            Доставка событий
-            <br />
-            под контролем.
-          </h1>
-          <p>
-            Проследите путь тестового заказа, найдите сбой и восстановите
-            доставку без повтора успешных шагов.
-          </p>
-        </div>
-        <div className="loginMap">
-          <span>
-            <Send />
-            Webhook
-          </span>
-          <i />
-          <span>
-            <Blocks />
-            Склад
-          </span>
-          <i />
-          <span>
-            <ShieldCheck />
-            CRM
-          </span>
-        </div>
-      </div>
       <div className="loginPanel">
         <form onSubmit={(e) => void submit(e)}>
-          <span className="iconBox green">
-            <LockKeyhole />
-          </span>
-          <h2>Вход на стенд</h2>
-          <p>Выберите роль. Демо-пароль подставится автоматически.</p>
+          <Brand />
+          <div className="loginIntro">
+            <h1>Вход на стенд</h1>
+            <p>Northline / локальная очередь заказов</p>
+          </div>
           <label>
             Роль
             <select
@@ -179,7 +143,7 @@ function Login({ start }: { start: (v: Session) => void }) {
             {busy ? "Вход…" : "Открыть демо"}
             <ArrowRight />
           </button>
-          <small>Только локальные сервисы и синтетические заказы</small>
+          <small>Демо-пароль подставляется при выборе роли. Все заказы синтетические.</small>
         </form>
       </div>
     </main>
@@ -329,7 +293,7 @@ function Workspace({
             </span>
             <span className="local">
               <i />
-              Локальное демо
+              Локальный стенд
             </span>
             <button className="zone" onClick={() => go("settings")}>
               <Clock3 />
