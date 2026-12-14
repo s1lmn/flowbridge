@@ -2,7 +2,7 @@
 
 **Как восстановить доставку заказа, не отправляя его в CRM дважды?** Локальный стенд показывает, что делать после временного сбоя, явного отказа и потери ответа уже после записи.
 
-[Видео · 76 секунд, MP4](docs/flowbridge.mp4) · [Демонстрация](DEMO.md) · [Результаты испытаний](docs/TEST_REPORT.md) · [Архитектура](ARCHITECTURE.md) · [OpenAPI](docs/openapi.json)
+[Страница кейса](portfolio/index.html) · [Видео · 76 секунд, MP4](docs/flowbridge.mp4) · [Демонстрация](DEMO.md) · [Результаты испытаний](docs/TEST_REPORT.md) · [Архитектура](ARCHITECTURE.md) · [OpenAPI](docs/openapi.json)
 
 ![Мониторинг Northline: динамика доставки, число записей и последние сбои](docs/screens/01-overview.png)
 
