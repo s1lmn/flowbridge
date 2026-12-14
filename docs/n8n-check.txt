@@ -1,0 +1,10 @@
+2.49.9
+Successfully imported 3 workflows.
+FBNormalize001 PASS: "order_id": "NL-701"
+FBStockCheck02 PASS: "remaining": 6
+FBReceipt00003 PASS: "total_rub": 6980
+Local n8n 2.49.9 · GET /api/v1/executions?limit=12&includeData=false · 200
+3 FBReceipt00003 success
+2 FBStockCheck02 success
+1 FBNormalize001 success
+Public adapter path /workflow/FBReceipt00003/executions/3

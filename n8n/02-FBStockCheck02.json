@@ -1,0 +1,117 @@
+{
+  "id": "FBStockCheck02",
+  "name": "FlowBridge / Stock decision",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "01491619-63a2-572d-8363-f59b40320815",
+      "name": "Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "85f43343-7ed4-51aa-8050-49ac1c093410",
+              "name": "sku",
+              "type": "string",
+              "value": "SKU-42"
+            },
+            {
+              "id": "d74c919d-1f60-5c63-bd4a-923c9dbd6009",
+              "name": "quantity",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "f36f1590-832c-5924-9509-b8a0124c6005",
+              "name": "available",
+              "type": "number",
+              "value": 9
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b623b168-088d-5306-8654-6b8542e268e2",
+      "name": "Northline fixture",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "85f43343-7ed4-51aa-8050-49ac1c093410",
+              "name": "sku",
+              "type": "string",
+              "value": "={{ $json.sku }}"
+            },
+            {
+              "id": "a6a663a0-a638-53f7-8560-8b6323c418ba",
+              "name": "decision",
+              "type": "string",
+              "value": "={{ $json.available >= $json.quantity ? 'reserve' : 'manual' }}"
+            },
+            {
+              "id": "7ca17b38-fd41-5d01-b5c9-e03e94d40f0b",
+              "name": "remaining",
+              "type": "number",
+              "value": "={{ $json.available - $json.quantity }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4e86a155-be90-571b-8f0c-9df1bbd923fc",
+      "name": "Availability",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Northline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Northline fixture": {
+      "main": [
+        [
+          {
+            "node": "Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e7644f52-7b54-5ff2-a74e-ce935f4d5fc9",
+  "tags": []
+}

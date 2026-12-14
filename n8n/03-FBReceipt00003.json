@@ -1,0 +1,117 @@
+{
+  "id": "FBReceipt00003",
+  "name": "FlowBridge / Fulfilment report",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "49ce1119-d754-5ed7-a853-880cc34fae7a",
+      "name": "Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2d49350-ee6b-5b0d-9e4a-3776517bbbb9",
+              "name": "order_id",
+              "type": "string",
+              "value": "NL-701"
+            },
+            {
+              "id": "07be7232-1a8c-52de-b87f-8ec968d1cad3",
+              "name": "quantity",
+              "type": "number",
+              "value": 2
+            },
+            {
+              "id": "ec2650a4-9460-53f0-bc35-c705742adf43",
+              "name": "unit_price",
+              "type": "number",
+              "value": 3490
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f4550cc8-4056-5d80-9012-b6b699ee1ff0",
+      "name": "Northline fixture",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2926cb37-f0b7-548c-907c-c34463b75525",
+              "name": "summary",
+              "type": "string",
+              "value": "=Order {{ $json.order_id }} × {{ $json.quantity }}"
+            },
+            {
+              "id": "00bddb03-7835-5e4f-b246-fccf625f1d65",
+              "name": "total_rub",
+              "type": "number",
+              "value": "={{ $json.quantity * $json.unit_price }}"
+            },
+            {
+              "id": "a5537720-0ab3-5f90-818e-19523215bd1b",
+              "name": "channel",
+              "type": "string",
+              "value": "local-report"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7accccc8-2b50-52d9-ac12-1a4ca1a6dfd2",
+      "name": "Dispatch receipt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Northline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Northline fixture": {
+      "main": [
+        [
+          {
+            "node": "Dispatch receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cbff92f5-4d24-5bdb-99c9-fdd96283c2c2",
+  "tags": []
+}

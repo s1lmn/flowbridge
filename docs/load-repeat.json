@@ -1,0 +1,40 @@
+{
+  "started_utc": "2026-12-14T20:17:54.177764+00:00",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logical_cpus_visible": 9,
+  "ram_gib_visible": 9.7,
+  "postgres": "16.2",
+  "python": "3.12.16",
+  "packages": {
+    "fastapi": "0.168.1",
+    "uvicorn": "0.57.0",
+    "celery": "5.7.0",
+    "psycopg": "3.3.10",
+    "httpx": "0.29.0"
+  },
+  "path": "POST /v1/inbox/orders, HMAC, localhost / isolated Compose API; excludes UI proxy",
+  "concurrency": 10,
+  "valid_requests": 1000,
+  "100_repeats_recognized": 100,
+  "crm_rows_for_repeated_order": 1,
+  "invalid_requests": 20,
+  "intake_seconds": 3.38,
+  "receipt_latency_ms": {
+    "p50": 31.44,
+    "p95": 52.1,
+    "p99": 89.76,
+    "p100": 131.3
+  },
+  "total_seconds_with_queue": 34.55,
+  "states": {
+    "dead": 20,
+    "succeeded": 1000
+  },
+  "receipts": {
+    "crm": 1000,
+    "warehouse": 1000,
+    "notify": 1000
+  },
+  "valid_succeeded": 1000,
+  "invalid_stopped_at_mapping": 20
+}

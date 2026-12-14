@@ -1,0 +1,117 @@
+{
+  "id": "FBNormalize001",
+  "name": "FlowBridge / Order intake",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "103a2507-6d87-53c9-b9e2-92093cc45d9b",
+      "name": "Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0fd25b13-f495-55d0-8942-822dc804759e",
+              "name": "number",
+              "type": "string",
+              "value": "NL-701"
+            },
+            {
+              "id": "7a0c68dc-05c7-5922-b12d-74ddd261d48a",
+              "name": "units",
+              "type": "string",
+              "value": "2"
+            },
+            {
+              "id": "8cc7c2fb-97a4-54e5-8bf8-6434d1a53474",
+              "name": "product",
+              "type": "string",
+              "value": "SKU-42"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "248dedfa-2306-5337-b026-b0b21fe64324",
+      "name": "Northline fixture",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2b3d45d-36dd-50b4-8d12-f2374bbfa4da",
+              "name": "order_id",
+              "type": "string",
+              "value": "={{ $json.number }}"
+            },
+            {
+              "id": "36d77329-f9b8-57a6-a40f-a05db7ced57f",
+              "name": "quantity",
+              "type": "number",
+              "value": "={{ Number($json.units) }}"
+            },
+            {
+              "id": "c7e5adfb-86f2-54d0-abd7-93a07457e40e",
+              "name": "sku",
+              "type": "string",
+              "value": "={{ $json.product }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "054a3746-7c5a-5d64-b24f-06131deaa4dd",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Northline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Northline fixture": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4e289ce4-6087-5ad2-afa7-9e166bbdfec2",
+  "tags": []
+}

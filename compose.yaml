@@ -1,0 +1,129 @@
+name: flowbridge
+x-app: &app
+  build: .
+  image: flowbridge-app:1.0.0
+  volumes:
+    - keys:/data:ro
+  networks: [backplane]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  provision:
+    <<: *app
+    user: "0:0"
+    command: ["python", "-m", "api.bootstrap", "provision"]
+    volumes: [keys:/data, db-login:/db-login]
+
+  postgres:
+    image: postgres:16.14-bookworm
+    environment:
+      POSTGRES_USER: flowbridge
+      POSTGRES_DB: flowbridge_demo
+      POSTGRES_PASSWORD_FILE: /db-login/password
+    volumes: [pgdata:/var/lib/postgresql/data, db-login:/db-login:ro]
+    networks: [backplane]
+    depends_on:
+      provision: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "flowbridge", "-d", "flowbridge_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.2.8-alpine
+    command: ["redis-server","--appendonly","no","--save",""]
+    networks: [backplane]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "api.bootstrap", "init"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  simulator:
+    <<: *app
+    command: ["python", "-m", "api.simulator"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  seed:
+    <<: *app
+    command: ["python", "-m", "api.bootstrap", "seed"]
+    depends_on:
+      simulator: {condition: service_started}
+
+  api:
+    <<: *app
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8181/v1/health',timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+
+  worker:
+    <<: *app
+    command: ["python","-m","celery","-A","api.worker:app","worker","--pool=threads","--concurrency=6","--loglevel=WARNING","--without-gossip","--without-mingle"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  dispatcher:
+    <<: *app
+    command: ["python", "-m", "api.worker"]
+    depends_on:
+      worker: {condition: service_started}
+
+  web:
+    build: ./web
+    environment:
+      HOSTNAME: "0.0.0.0"
+      PORT: "3181"
+    ports: ["127.0.0.1:${FB_PUBLIC_PORT:-3181}:3181"]
+    networks: [backplane, ui]
+    depends_on:
+      api: {condition: service_healthy}
+
+  n8n:
+    profiles: [n8n]
+    image: n8nio/n8n:2.49.9
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_LICENSE_AUTO_RENEW_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+      N8N_HOST: "127.0.0.1"
+      N8N_LISTEN_ADDRESS: "0.0.0.0"
+      INPUT: /fixtures
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./n8n:/fixtures:ro
+      - ./scripts/check-n8n.sh:/opt/flowbridge-check.sh:ro
+    ports: ["127.0.0.1:5678:5678"]
+    networks: [backplane, ui]
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        if [ ! -f /home/node/.n8n/flowbridge-seeded ]; then
+          sh /opt/flowbridge-check.sh
+          touch /home/node/.n8n/flowbridge-seeded
+        fi
+        exec n8n start
+
+networks:
+  backplane: {internal: true}
+  ui: {}
+volumes:
+  keys: {}
+  db-login: {}
+  pgdata: {}
+  n8n-data: {}
