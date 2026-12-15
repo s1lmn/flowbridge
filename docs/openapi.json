@@ -1103,6 +1103,7 @@
               "permanent",
               "disconnect",
               "ambiguous",
+              "pending",
               "bad"
             ],
             "title": "Scenario",

@@ -1,0 +1,32 @@
+name: Public demo acceptance
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit the public asset boundary
+        run: python3 .github/verify-public-demo.py
+      - name: Install Chromium for a fresh visitor session
+        run: |
+          npm install --prefix "$RUNNER_TEMP/portfolio-browser" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/portfolio-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise visitor controls and prove network isolation
+        env:
+          DEMO_BROWSER: ${{ runner.temp }}/portfolio-browser/node_modules/playwright
+        run: |
+          python3 -m http.server 8163 --bind 127.0.0.1 --directory public-demo &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in {1..25}; do curl -fsS http://127.0.0.1:8163/ -o /dev/null && break; sleep .2; done
+          node .github/verify-public-demo.cjs

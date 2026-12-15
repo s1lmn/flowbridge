@@ -12,7 +12,9 @@ from .db import audit
 Target = Literal["warehouse", "crm", "legacy", "notify"]
 Column = Literal["order_id", "sku", "qty", "amount", "currency"]
 Kind = Literal["map", "http", "filter", "condition", "delay", "notify"]
-Scenario = Literal["ok", "recover", "rate", "slow", "reject", "permanent", "disconnect", "ambiguous", "bad"]
+Scenario = Literal[
+    "ok", "recover", "rate", "slow", "reject", "permanent", "disconnect", "ambiguous", "pending", "bad"
+]
 REQUIRED = {"order_id", "sku", "qty"}
 LIMITS = {"qty": (1, 999), "amount": (0, 10_000_000)}
 PATTERNS = {

@@ -1,0 +1,10 @@
+PASS sign-in, 7-day drill-down, scoped CSV
+PASS 500 -> retry -> one new CRM receipt
+PASS 422 -> DLQ preview, repair and replay; no warehouse repeat
+PASS lost response -> reconciliation; no extra record
+PASS 202 intake is not delivery: confirmation by lookup before notification
+PASS identical order with another operation key: manual review, no blind replay
+PASS connection test, n8n fallback, mapping validation and version publishing
+PASS audit, timezone persistence and viewer restrictions
+PASS 375 px, all seven screens, mobile operator controls
+PASS no uncaught browser exceptions or 5xx

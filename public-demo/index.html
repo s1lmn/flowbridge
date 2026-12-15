@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="FlowBridge: восстановите тестовый заказ, не создав вторую запись в CRM. Интерактивная модель в браузере.">
+  <title>FlowBridge · Northline / NL-701</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <strong class="logo"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="5" fill="#a0e9d0"/><path fill="none" stroke-linecap="round" stroke-width="5" stroke="#143b35" d="M8 26Q12 8 27 10M13 31q15 0 19-17M10 21h19"/></svg>FlowBridge</strong>
+    <span class="space">Northline <span>/</span> <b data-i="desk"></b></span>
+    <button id="lang" lang="en">EN</button>
+    <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.8 7M3 4v7h7"/></svg><span data-i="reset"></span></button>
+  </div>
+</header>
+<noscript>Для интерактивного примера включите JavaScript. / Enable JavaScript to use this demo.</noscript>
+<main class="wrap">
+  <div class="heading">
+    <div><p class="eyebrow" data-i="demo"></p><h1 data-i="headline"></h1></div>
+    <p class="intro" data-i="intro"></p>
+  </div>
+  <div class="scene">
+    <label for="scenario" data-i="incident"></label>
+    <select id="scenario">
+      <option value="lost" data-i="lost"></option>
+      <option value="pending" data-i="pending"></option>
+      <option value="foreign" data-i="foreign"></option>
+      <option value="rejected" data-i="rejected"></option>
+    </select>
+    <span class="code">NL-701 <span>·</span> SKU-42 <span>× 2</span></span>
+  </div>
+  <section class="path" aria-label="Northline">
+    <ol>
+      <li data-state="done">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="6" width="20" height="16" rx="2"/><path d="M4 11h20M8 9h.1M9 16h6"/></svg>
+        <div><b data-i="store"></b><small id="incoming"></small></div>
+      </li>
+      <li data-state="done">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m3 9 11-5 11 5v15H3zM8 24V12h12v12M8 16h12M8 20h12"/></svg>
+        <div><b data-i="stock"></b><small data-i="checked"></small></div>
+      </li>
+      <li id="customer">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="7" rx="9" ry="3"/><path d="M5 7v14c0 4 18 4 18 0V7M5 14c0 4 18 4 18 0"/></svg>
+        <div><b>CRM</b><small id="crm"></small></div>
+      </li>
+      <li id="notice">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 5h20v14H12l-6 5v-5H4zM9 10h10M9 14h6"/></svg>
+        <div><b data-i="notify"></b><small id="message"></small></div>
+      </li>
+    </ol>
+  </section>
+  <div class="columns">
+    <section class="decision">
+      <div class="label"><span id="flag"></span><code>orders / evt-701</code></div>
+      <div role="status" id="result" aria-live="polite" aria-atomic="true">
+        <h2 id="question"></h2>
+        <p id="reason"></p>
+      </div>
+      <button id="primary" class="main"></button>
+      <div class="divider"></div>
+      <div class="duplicate">
+        <div><h3 data-i="repeatTitle"></h3><p id="repeatHelp" aria-live="polite"></p></div>
+        <button id="repeat" data-i="repeat"></button>
+      </div>
+    </section>
+    <section class="record">
+      <div class="label"><h2 data-i="ledger"></h2><code>NL-701</code></div>
+      <dl>
+        <div><dt data-i="order"></dt><dd id="ref"></dd></div>
+        <div><dt data-i="hash"></dt><dd id="fingerprint"></dd></div>
+        <div><dt data-i="key"></dt><dd id="operation"></dd></div>
+      </dl>
+      <div class="counters">
+        <div><b id="runs">1</b><span data-i="runs"></span></div>
+        <div><b id="writes"></b><span data-i="writes"></span></div>
+        <div><b id="notices"></b><span data-i="notices"></span></div>
+      </div>
+    </section>
+  </div>
+  <footer><span data-i="safety"></span><span data-i="limit"></span></footer>
+</main>
+</body>
+</html>

@@ -62,12 +62,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0;padd
 <span class="meta">Кейс 01 / интеграции / локальный стенд</span>
 <h1>Как вернуть заказ в работу без дубля в CRM</h1>
 <p>Если склад не отвечает, повторяем запрос. Если CRM приняла заказ и потеряла ответ, сначала сверяем запись по номеру заказа, отпечатку данных и ключу операции.</p>
+<p><a href="../public-demo/index.html">Проверить спорную доставку самостоятельно →</a> Интерактивная модель, без сервера и отправки сообщений.</p>
 </section>
 <section class="result" id="results" aria-label="Результаты испытаний">
 <table>
 <caption>Результаты локальных испытаний</caption>
 <thead><tr><th scope="col">Проверка</th><th scope="col">Результат</th><th scope="col">Источник</th></tr></thead>
 <tbody>
+<tr><th scope="row">p95 приёма 1 000 событий после проверки квитанций</th><td class="measure">54,95 мс</td><td><a href="../docs/load-v3.json">Новый прогон</a></td></tr>
 <tr><th scope="row">Доставка валидных заказов</th><td class="measure">1 000 / 1 000</td><td><a href="../docs/load.json">Прогон 1</a></td></tr>
 <tr><th scope="row">p95 HTTP-приёма, 10 потоков</th><td class="measure">52,1 мс</td><td><a href="../docs/load-repeat.json">Прогон 2</a></td></tr>
 <tr><th scope="row">100 повторов одного события</th><td class="measure">1 запись CRM</td><td><a href="../docs/TEST_REPORT.md">Методика</a></td></tr>

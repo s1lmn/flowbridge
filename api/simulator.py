@@ -118,7 +118,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if case == "slow":
                 time.sleep(2.5)
-        self.reply(201 if saved else 200, {"stored": True})
+        if target == "crm" and case == "pending":
+            # 202 confirms intake, not the outcome. Here the CRM has in fact
+            # committed, but only a separate lookup can prove that to the caller.
+            return self.reply(202, {"accepted": True})
+        self.reply(
+            201 if saved else 200,
+            {"stored": True, "fingerprint": checksum, "operation_key": op},
+        )
 
 
 class Server(ThreadingHTTPServer):

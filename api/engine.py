@@ -216,6 +216,27 @@ def outcome(
             audit(conn, "worker", "alert:3", job["source"])
 
 
+def confirmed_write(response: httpx.Response, job: dict, target: str) -> bool:
+    """Only our local recipients' final receipt can advance the workflow.
+
+    This is not a generic HTTP rule. A provider with an asynchronous contract
+    needs a lookup, a status callback or another explicit confirmation.
+    """
+    if response.status_code not in (200, 201):
+        return False
+    try:
+        receipt = response.json()
+    except (ValueError, RecursionError):
+        return False
+    return (
+        isinstance(receipt, dict)
+        and receipt.get("stored") is True
+        and receipt.get("fingerprint") == digest(canonical(job["normalized"]))
+        and "operation_key" in receipt
+        and receipt["operation_key"] == (None if target == "legacy" else job["operation_key"])
+    )
+
+
 def execute(job_id: int, after_send: Callable[[], None] | None = None) -> None:
     job = claim(job_id)
     if not job:
@@ -258,6 +279,11 @@ def execute(job_id: int, after_send: Callable[[], None] | None = None) -> None:
                 }
             elif not 200 <= code < 300:
                 params = {"state": "dead", "reason": f"HTTP {code} · запрос отклонён"}
+            elif not confirmed_write(response, job, step.target or ""):
+                params = {
+                    "state": "review",
+                    "reason": f"HTTP {code} · нет подтверждения записи, нужна сверка",
+                }
             params["code"] = code
     except Invalid as e:
         params = {"state": "dead", "reason": e.detail}
@@ -352,6 +378,8 @@ def reconcile(conn: Connection[dict], letter_id: int, actor: str) -> str:
         target = job["definition"]["target"]
         response = local("lookup", target, {"payload": job["normalized"], "key": job["operation_key"]})
         response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError("lookup not final")
         info = response.json()
         # A partial or malformed lookup must never be treated as proof of absence.
         if (
@@ -363,7 +391,7 @@ def reconcile(conn: Connection[dict], letter_id: int, actor: str) -> str:
             or (info["count"] != 1 and (info["matches"] or info.get("same_operation")))
         ):
             raise ValueError("invalid lookup result")
-    except (ValueError, httpx.HTTPError):
+    except (ValueError, RecursionError, httpx.HTTPError):
         raise Invalid("Сверка недоступна, повтор заблокирован", 503) from None
     protected = target != "legacy"
     if protected and info["count"] == 1 and info["matches"] and info["same_operation"]:

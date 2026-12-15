@@ -311,3 +311,75 @@ def test_stop_before_dispatch_to_legacy_never_uses_an_older_matching_receipt():
         assert engine.reconcile(db, 1, "operator") == "manual"
     drain()
     assert state(rid) == "review" and receipts("legacy") == receipts("notify") == 1
+
+
+def test_pending_response_requires_independent_lookup_before_notification():
+    rid = submit("test-pending", "pending")
+    drain()
+    assert state(rid) == "review"
+    assert receipts() == receipts("warehouse") == 1 and receipts("notify") == 0
+    assert one("SELECT code FROM step_attempt WHERE state='review'")["code"] == 202
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "confirmed"
+    drain()
+    assert state(rid) == "succeeded"
+    assert receipts() == receipts("warehouse") == receipts("notify") == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "receipt"),
+    [
+        (200, None),
+        (200, {}),
+        (204, {}),
+        (202, {}),
+        (200, {"stored": 1}),
+        (201, {"stored": False}),
+        (201, {"operation_key": "unrelated"}),
+        (200, {"fingerprint": "other"}),
+    ],
+)
+def test_incomplete_or_wrong_direct_receipt_stops_downstream(monkeypatch, code, receipt):
+    import httpx
+
+    original = engine.local
+
+    def incomplete(operation, target, payload):
+        response = original(operation, target, payload)
+        if target != "crm" or operation != "deliver":
+            return response
+        if receipt is None:
+            return httpx.Response(code, content=b"not a receipt")
+        return httpx.Response(code, json={**response.json(), **receipt} if receipt or code != 200 else {})
+
+    monkeypatch.setattr(engine, "local", incomplete)
+    rid = submit("test-incomplete")
+    drain()
+    assert state(rid) == "review"
+    assert receipts() == 1 and receipts("notify") == 0
+    with connect() as db:
+        assert engine.reconcile(db, 1, "operator") == "confirmed"
+    drain()
+    assert receipts() == receipts("notify") == 1
+
+
+@pytest.mark.parametrize("count", [0, 1])
+def test_pending_lookup_neither_confirms_nor_unlocks_retry(monkeypatch, count):
+    import httpx
+
+    rid = submit("test-intake", "pending")
+    drain()
+    pending = httpx.Response(
+        202,
+        json={"count": count, "matches": bool(count), "same_operation": bool(count)},
+        request=httpx.Request("POST", "http://local.test"),
+    )
+    monkeypatch.setattr(engine, "local", lambda *args: pending)
+    with pytest.raises(Invalid) as failure, connect() as db:
+        engine.reconcile(db, 1, "operator")
+    assert failure.value.status == 503
+    with pytest.raises(Invalid), connect() as db:
+        engine.replay(db, 1, "operator")
+    assert state(rid) == "review" and receipts() == 1 and receipts("notify") == 0
